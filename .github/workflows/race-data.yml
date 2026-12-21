@@ -58,5 +58,5 @@ jobs:
           GATE: ${{ steps.mode.outputs.gate }}
           CRAWLORA_API_KEY: ${{ secrets.CRAWLORA_API_KEY }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-      - name: Publish site + data to the data branch (GitHub Pages serves it)
-        run: bash scripts/publish.sh "Race data: ${{ steps.mode.outputs.mode }}"
+      - name: Publish site and data to the data branch, which GitHub Pages serves
+        run: bash scripts/publish.sh "Race data (${{ steps.mode.outputs.mode }})"
