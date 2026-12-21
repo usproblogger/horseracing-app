@@ -201,10 +201,14 @@
     if (!fin.length) return null;
     const winners = fin.filter(f => +f.position === 1);
     const place = {}; fin.forEach(f => { place[String(f.number)] = +f.position; });
+    // A pick scratched after it was scored is no game. (Harness results often list only the top finishers,
+    // so "not in the finisher list" alone means it lost, not that it was scratched.)
+    const scratchedNow = new Set();
+    (race.entries || []).forEach(e => { const rs = e.runners || []; if (rs.length && rs.every(r => r.scratched)) scratchedNow.add(String(e.number)); });
     const out = {};
     Object.entries(scored.picks).forEach(([k, p]) => {
       if (!p) { out[k] = null; return; }
-      if (!(String(p.number) in place) && fin.length >= 2) { out[k] = { number: p.number, name: p.name, score: p.score, ml: p.ml, finish: null, result: null, note: "scratched or not in the result: no game" }; return; }
+      if (scratchedNow.has(String(p.number))) { out[k] = { number: p.number, name: p.name, score: p.score, ml: p.ml, finish: null, result: null, note: "scratched after scoring: no game" }; return; }
       const w = winners.find(f => String(f.number) === String(p.number));
       const pay = w ? (num(w.win_payoff) || 0) : 0;
       out[k] = { number: p.number, name: p.name, score: p.score, ml: p.ml, finish: place[String(p.number)] || null,
