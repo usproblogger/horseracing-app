@@ -1,0 +1,12 @@
+{
+  "_readme": "Pre-race opportunity scan. Set enabled to true to turn it on (it is OFF by default: budget not decided). tracks: [\"ALL\"] for every US/Canadian track, or a list of track codes such as [\"GP\", \"OP\", \"WBS\"]. minutes_before_post: pull each race once when its post time is this many minutes away (the workflow wakes every 5 min, GitHub may run it a few minutes late). Thresholds: min_games = graded games a handicapper needs before it counts as 'best' for a track/type; top_n = how many best handicappers to consult; high_score = score (0-100) one of them must give the horse; min_overlay = live odds must beat the Composite's fair odds by this fraction (0.2 = 20%). notify: 'issue' posts new opportunities as comments on one GitHub issue per day (GitHub emails you), 'none' only writes the JSON. max_pulls_per_day caps scan credits (2 per pull).",
+  "enabled": false,
+  "tracks": ["ALL"],
+  "minutes_before_post": [7, 17],
+  "min_games": 20,
+  "top_n": 2,
+  "high_score": 80,
+  "min_overlay": 0.2,
+  "notify": "issue",
+  "max_pulls_per_day": 600
+}
