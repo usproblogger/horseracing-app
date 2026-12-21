@@ -1,0 +1,55 @@
+name: Pre-race opportunity scan (off by default)
+
+# Wakes every 5 minutes, 15:00-06:59 UTC (about 9 am-1 am Central), and pulls each upcoming race ONCE about
+# 7-17 minutes before post. Controlled by config/scan.json: while "enabled" is false the job stops at once and
+# spends 0 credits. Scanning every US/CA race costs ~2 credits a race; the results sweep then reuses that pull and
+# adds the official result from one /results call, so the race is not pulled twice.
+on:
+  schedule:
+    - cron: "*/5 15-23 * * *"
+    - cron: "*/5 0-6 * * *"
+  workflow_dispatch:
+    inputs:
+      force:
+        description: "Run once even if config/scan.json says enabled: false"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+  issues: write
+
+concurrency:
+  group: racing-data
+  cancel-in-progress: false
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Is the scan enabled?
+        id: on
+        run: |
+          if [ "$(jq -r .enabled config/scan.json)" = "true" ] || [ "${{ inputs.force }}" = "true" ]; then echo "go=1" >> "$GITHUB_OUTPUT"; else echo "Scan disabled in config/scan.json"; echo "go=0" >> "$GITHUB_OUTPUT"; fi
+      - uses: actions/setup-node@v4
+        if: steps.on.outputs.go == '1'
+        with:
+          node-version: "22"
+      - name: Check out the data branch into out/
+        if: steps.on.outputs.go == '1'
+        run: bash scripts/checkout-data.sh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Scan
+        if: steps.on.outputs.go == '1'
+        run: node scripts/scan.js
+        env:
+          OUT_DIR: out
+          FORCE_SCAN: ${{ inputs.force && '1' || '0' }}
+          CRAWLORA_API_KEY: ${{ secrets.CRAWLORA_API_KEY }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Publish
+        if: steps.on.outputs.go == '1'
+        run: bash scripts/publish.sh "Pre-race scan"

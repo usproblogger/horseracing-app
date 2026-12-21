@@ -1,0 +1,472 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Horse Racing: Handicapper Edge (US &amp; Canada)</title>
+  <style>
+    :root { --bg: #0f172a; --card: #1e293b; --border: #334155; --text: #f8fafc; --muted: #94a3b8; --accent: #38bdf8; }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--text); line-height: 1.5; padding: 1.25rem; }
+    .container { max-width: 1900px; margin: 0 auto; }
+    header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 1rem; margin-bottom: 1.25rem; padding-bottom: 1rem; border-bottom: 1px solid var(--border); }
+    h1 { font-size: 1.45rem; font-weight: 700; }
+    h2 { font-size: 1.05rem; margin: 0.9rem 0 0.5rem; }
+    .subtitle { color: var(--muted); font-size: 0.88rem; }
+    .nfa { color: #eab308; font-size: 0.8rem; font-weight: 600; }
+    .tabs { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+    .tab-btn, .btn { padding: 0.55rem 1rem; border-radius: 8px; border: 1px solid var(--border); background: var(--card); color: var(--text); cursor: pointer; font-size: 0.85rem; font-weight: 600; }
+    .tab-btn.active { background: var(--accent); color: #0f172a; border-color: var(--accent); }
+    .btn:hover { border-color: var(--accent); }
+    .btn:disabled { opacity: 0.6; cursor: default; }
+    .btn.go { background: #0ea5e9; color: #0f172a; border-color: #0ea5e9; }
+    .view { display: none; } .view.active { display: block; }
+    .mini-btn { background: transparent; border: 1px solid var(--border); color: var(--text); border-radius: 5px; padding: 0.22rem 0.48rem; font-size: 0.72rem; cursor: pointer; }
+    .mini-btn:hover { border-color: var(--accent); color: var(--accent); }
+    .tg-bar { display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: center; margin-bottom: 0.8rem; }
+    .tg-bar select, .tg-bar input[type="search"] { padding: 0.45rem 0.7rem; border-radius: 8px; border: 1px solid var(--border); background: var(--card); color: var(--text); font-size: 0.85rem; }
+    .tg-rec { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 0.7rem 0.9rem; margin-bottom: 0.8rem; font-size: 0.85rem; }
+    .tg-rec .big { font-weight: 700; font-size: 1rem; margin-right: 0.4rem; }
+    .tg-rec .sub { color: var(--muted); font-size: 0.78rem; margin-top: 0.25rem; }
+    .tg-wrap { overflow-x: auto; background: var(--card); border: 1px solid var(--border); border-radius: 10px; margin-bottom: 0.8rem; }
+    .tg-table { width: 100%; border-collapse: collapse; font-size: 0.8rem; }
+    .tg-table th, .tg-table td { padding: 0.45rem 0.4rem; border-bottom: 1px solid var(--border); text-align: left; vertical-align: top; }
+    .tg-table th { background: #182130; color: var(--muted); font-weight: 600; cursor: pointer; user-select: none; white-space: nowrap; line-height: 1.2; font-size: 0.74rem; text-align: center; vertical-align: bottom; }
+    .tg-table th.nosort { cursor: default; }
+    .tg-table th:hover { color: var(--text); }
+    .tg-table tr:hover td { background: #192233; }
+    .tg-table td.num { text-align: center; }
+    .tg-table tr.click { cursor: pointer; }
+    .tg-small { color: var(--muted); font-size: 0.72rem; }
+    .pill { display: inline-block; padding: 2px 8px; border-radius: 999px; font-weight: 700; font-size: 0.75rem; white-space: nowrap; }
+    .s-hi { background: rgba(34,197,94,0.18); color: #22c55e; } .s-mid { background: rgba(234,179,8,0.18); color: #eab308; } .s-lo { background: rgba(148,163,184,0.15); color: var(--muted); }
+    .r-W { background: rgba(34,197,94,0.2); color: #22c55e; } .r-L { background: rgba(244,63,94,0.2); color: #f43f5e; } .r-Open { background: rgba(56,189,248,0.18); color: #38bdf8; }
+    .st-RO { background: rgba(148,163,184,0.18); color: #cbd5e1; } .st-O { background: rgba(34,197,94,0.18); color: #22c55e; } .st-IC { background: rgba(234,179,8,0.2); color: #eab308; } .st-SK { background: rgba(244,63,94,0.2); color: #f43f5e; }
+    .opp { background: rgba(234,179,8,0.22); color: #facc15; }
+    .tag { display: inline-block; font-size: 0.65rem; padding: 0 5px; border: 1px solid var(--border); border-radius: 4px; color: var(--muted); margin-left: 4px; }
+    .tg-pages { margin: 0.7rem 0; text-align: center; } .tg-pages button { margin: 2px; }
+    .tg-legend { margin-top: 1rem; background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 0.8rem 1rem; font-size: 0.8rem; color: var(--muted); }
+    .tg-legend h3 { font-size: 0.9rem; color: var(--text); margin-bottom: 0.5rem; }
+    .tg-legend .grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 0.4rem 1.1rem; }
+    .tg-legend b { color: var(--text); }
+    .disclaimer { margin-top: 1.2rem; border: 1px solid #854d0e; background: rgba(234,179,8,0.08); color: #fde68a; border-radius: 10px; padding: 0.8rem 1rem; font-size: 0.8rem; }
+    .wait { background: rgba(56,189,248,0.12); border: 1px solid #0369a1; color: #bae6fd; border-radius: 8px; padding: 0.55rem 0.8rem; font-size: 0.85rem; margin: 0.5rem 0; display: none; }
+    .err { background: rgba(244,63,94,0.12); border: 1px solid #9f1239; color: #fecdd3; border-radius: 8px; padding: 0.55rem 0.8rem; font-size: 0.85rem; margin: 0.5rem 0; display: none; }
+    .trackhead td { background: #152033; font-weight: 700; }
+    .chips span { display: inline-block; margin: 0 6px 4px 0; padding: 2px 8px; border: 1px solid var(--border); border-radius: 6px; font-size: 0.75rem; }
+    .tg-sortm { display: none; }
+    .nested { background: #111a2b; padding: 0.4rem; }
+    .nested .tg-table { font-size: 0.76rem; }
+    @media (max-width: 900px) {
+      body { padding: 0.7rem; }
+      .tg-wrap.cards { overflow-x: visible; background: transparent; border: 0; }
+      .cards .tg-table thead { display: none; }
+      .cards .tg-table, .cards .tg-table tbody { display: block; }
+      .cards .tg-table tr { display: grid; grid-template-columns: 1fr 1fr; gap: 0.25rem 0.8rem; background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 0.6rem 0.7rem; margin-bottom: 0.55rem; }
+      .cards .tg-table td { border: 0; padding: 0; display: flex; justify-content: space-between; align-items: center; gap: 0.4rem; min-width: 0; }
+      .cards .tg-table td[data-l]::before { content: attr(data-l); color: var(--muted); font-size: 0.68rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .cards .tg-table td.c-main { grid-column: 1 / -1; display: block; border-bottom: 1px solid var(--border); padding-bottom: 0.35rem; margin-bottom: 0.15rem; }
+      .cards .tg-table td[colspan] { grid-column: 1 / -1; display: block; }
+      .cards .tg-table tr.trackhead { display: block; background: transparent; border: 0; padding: 0.3rem 0; }
+      .cards .tg-table tr:hover td { background: transparent; }
+      .tg-sortm { display: inline-block; }
+    }
+  </style>
+  <script src="config.js"></script>
+  <script src="handicappers.js"></script>
+</head>
+<body>
+<div class="container">
+  <header>
+    <div>
+      <h1>Horse Racing: Handicapper Edge</h1>
+      <p class="subtitle">US &amp; Canadian tracks. Every race is a game: six AI handicappers score every horse from pre-race data, then get graded W/L on the result. <span class="nfa">For entertainment only. Not betting or financial advice.</span></p>
+    </div>
+    <div class="tabs">
+      <button class="tab-btn active" type="button" data-tab="todayView">Today</button>
+      <button class="tab-btn" type="button" data-tab="oppView">Opportunities</button>
+      <button class="tab-btn" type="button" data-tab="histView">History (W-L)</button>
+      <button class="tab-btn" type="button" data-tab="standView">Standings</button>
+      <button class="tab-btn" type="button" data-tab="aboutView">How it works</button>
+    </div>
+  </header>
+
+  <!-- TODAY -->
+  <section id="todayView" class="view active">
+    <div id="todayList">
+      <div class="tg-rec" id="todayRec">Loading today's card...</div>
+      <div class="tg-bar">
+        <select id="tTrack"><option value="All">All tracks</option></select>
+        <select id="tStatus"><option value="All">All races</option><option value="up">Upcoming</option><option value="RO">Official</option></select>
+        <select id="tType"><option value="All">All breeds</option><option value="T">Thoroughbred</option><option value="H">Harness</option><option value="Q">Quarter Horse</option></select>
+        <select class="tg-sortm" id="tSortM"></select>
+        <input type="search" id="tSearch" placeholder="Track name or code" />
+      </div>
+      <div class="tg-wrap cards"><table class="tg-table"><thead id="tHead"></thead><tbody id="tBody"><tr><td>Loading...</td></tr></tbody></table></div>
+    </div>
+    <div id="raceView" style="display:none">
+      <div class="tg-bar"><button class="btn" id="backBtn" type="button">← Back to races</button><button class="btn go" id="refreshBtn" type="button">Refresh live odds (2 credits)</button></div>
+      <div class="wait" id="waitMsg">Please wait: fetching live odds, pools and scores for this race. This usually takes 5–20 seconds.</div>
+      <div class="err" id="errMsg"></div>
+      <div id="raceBody"></div>
+    </div>
+  </section>
+
+  <!-- OPPORTUNITIES -->
+  <section id="oppView" class="view">
+    <div class="tg-rec" id="oppRec">Loading opportunities...</div>
+    <div class="tg-wrap cards"><table class="tg-table"><thead id="oHead"></thead><tbody id="oBody"><tr><td>Loading...</td></tr></tbody></table></div>
+    <div class="tg-legend"><h3>What counts as an opportunity</h3>
+      A horse is flagged when <b>(1)</b> one of the historically best handicappers for that track (or, with too little history there, that breed or all races) by ROI rates it highly, and <b>(2)</b> its live odds are longer than the fair odds implied by the Composite score (an overlay).
+      Flags come from the pre-race scan (when it is switched on) and from any race you refresh on the Today tab. Odds keep moving after a flag; check the tote before you do anything. <span class="nfa">For entertainment only. Not betting advice.</span>
+      <div id="oppSettings" class="tg-small" style="margin-top:0.4rem"></div>
+    </div>
+  </section>
+
+  <!-- HISTORY -->
+  <section id="histView" class="view">
+    <div class="tg-rec" id="histRec">Loading history...</div>
+    <div class="tg-bar">
+      <select id="hTrack"><option value="All">All tracks</option></select>
+      <select id="hType"><option value="All">All breeds</option><option value="Thoroughbred">Thoroughbred</option><option value="Harness">Harness</option><option value="Quarter Horse">Quarter Horse</option></select>
+      <select id="hWho"><option value="composite">Result filter: Composite</option></select>
+      <select id="hRes"><option value="All">W and L</option><option value="W">Wins</option><option value="L">Losses</option></select>
+      <select class="tg-sortm" id="hSortM"></select>
+      <input type="search" id="hSearch" placeholder="Track or horse" />
+      <button class="btn" id="hMore" type="button">Load 30 more days</button>
+    </div>
+    <div class="tg-wrap"><table class="tg-table"><thead id="hHead"></thead><tbody id="hBody"><tr><td>Loading...</td></tr></tbody></table></div>
+    <div class="tg-pages" id="hPages"></div>
+    <div class="tg-small">Tap a race to see every horse's scores. Tap a column header to sort.</div>
+  </section>
+
+  <!-- STANDINGS -->
+  <section id="standView" class="view">
+    <div class="tg-rec" id="standRec">Loading standings...</div>
+    <div class="tg-bar">
+      <select id="sPeriod"><option value="all">All time</option><option value="d30">Last 30 days</option><option value="d7">Last 7 days</option><option value="today">Today</option></select>
+      <select id="sSlice"><option value="">All races</option></select>
+      <select class="tg-sortm" id="sSortM"></select>
+    </div>
+    <div class="tg-wrap cards"><table class="tg-table"><thead id="sHead"></thead><tbody id="sBody"><tr><td>Loading...</td></tr></tbody></table></div>
+    <div class="tg-legend">Each handicapper "bets" a flat $2 to win on its top-rated horse in every graded race. ROI = (returned − staked) ÷ staked. Track takeout is roughly 15–20%, so random picks lose about that much over time; anything above 0% is beating the house. Breed and track filters use all-time results.</div>
+  </section>
+
+  <!-- ABOUT -->
+  <section id="aboutView" class="view">
+    <div class="tg-legend" id="aboutBox"></div>
+  </section>
+
+  <div class="disclaimer"><b>Not financial or betting advice. For entertainment only.</b> Scores are automated opinions from public race data (FanDuel Racing / TVG via Crawlora) and can be wrong, late or incomplete. Past handicapper results do not predict future results. Odds shown may be delayed. Wager only what you can afford to lose, where it is legal for you, and if you are of legal age. Problem gambling help: 1-800-GAMBLER.</div>
+</div>
+
+<script>
+(function () {
+  "use strict";
+  const HC = window.Handicap, P = HC.PERSONAS, PK = P.map(p => p.key), KEYS = PK.concat(["composite"]);
+  const PNAME = Object.fromEntries(P.map(p => [p.key, p.name])); PNAME.composite = "Composite";
+  const PSHORT = Object.fromEntries(P.map(p => [p.key, p.short])); PSHORT.composite = "Composite";
+  const esc = t => String(t == null ? "" : t).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const bust = () => "?t=" + Math.floor(Date.now() / 6e4);
+  const getJ = p => fetch(p + bust()).then(r => { if (!r.ok) throw new Error(p + " " + r.status); return r.json(); });
+  async function getGz(p) {
+    const r = await fetch(p); if (!r.ok) throw new Error(p + " " + r.status);
+    const u8 = new Uint8Array(await r.arrayBuffer());
+    if (u8[0] === 0x1f && u8[1] === 0x8b) return JSON.parse(await new Response(new Blob([u8]).stream().pipeThrough(new DecompressionStream("gzip"))).text());
+    return JSON.parse(new TextDecoder().decode(u8));
+  }
+  const pill = v => v == null ? '<span class="tg-small">–</span>' : '<span class="pill ' + (v >= 70 ? "s-hi" : v >= 50 ? "s-mid" : "s-lo") + '">' + v + "</span>";
+  const odds = d => d ? (Math.round((d - 1) * 10) / 10) + "-1" : "–";
+  const money = v => v == null ? "–" : "$" + Number(v).toFixed(2);
+  const sgn = x => x == null ? "–" : (x > 0 ? "+" : "") + x;
+  const nf = n => Number(n || 0).toLocaleString();
+  const ctTime = iso => { if (!iso) return "–"; const d = new Date(iso); return isNaN(d) ? iso : d.toLocaleTimeString("en-US", { timeZone: "America/Chicago", hour: "numeric", minute: "2-digit" }); };
+  const cmp = (x, y, d) => { if (x == null && y == null) return 0; if (x == null) return 1; if (y == null) return -1; return (x > y ? 1 : x < y ? -1 : 0) * d; };
+
+  let TODAY = null, STAND = null, OPPS = null, SCANCFG = null, DAYIDX = null;
+  const HIST = []; let histLoaded = 0;
+  const sortS = { t: { k: "post", d: 1 }, r: { k: "composite", d: -1 }, h: { k: "post", d: -1 }, s: { k: "roi", d: -1 }, o: { k: "overlay_pct", d: -1 } };
+  const nestedSort = {};
+
+  document.querySelectorAll(".tab-btn").forEach(btn => btn.addEventListener("click", () => {
+    document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+    document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
+    btn.classList.add("active"); document.getElementById(btn.dataset.tab).classList.add("active");
+  }));
+
+  // Generic sortable header. cols: [key, label, sortable?]
+  function head(id, which, cols) {
+    const st = sortS[which] || nestedSort[which];
+    document.getElementById(id).innerHTML = "<tr>" + cols.map(([k, n, ns]) => '<th data-k="' + k + '" data-w="' + which + '"' + (ns ? ' class="nosort"' : "") + ">" + n.replace("|", "<br>") + (st && st.k === k ? (st.d > 0 ? " ▲" : " ▼") : "") + "</th>").join("") + "</tr>";
+  }
+  function mobileSort(id, which, opts, render) {
+    const s = document.getElementById(id); s.innerHTML = "";
+    opts.forEach(([k, d, n]) => { const o = document.createElement("option"); o.value = k + "|" + d; o.textContent = "Sort: " + n; s.appendChild(o); });
+    s.value = sortS[which].k + "|" + sortS[which].d;
+    s.onchange = () => { const [k, d] = s.value.split("|"); sortS[which] = { k, d: +d }; render(); };
+  }
+  document.addEventListener("click", e => {
+    const th = e.target.closest("th[data-k]"); if (!th || th.classList.contains("nosort")) return;
+    const w = th.dataset.w, k = th.dataset.k;
+    const st = sortS[w] || nestedSort[w] || (nestedSort[w] = { k, d: -1 });
+    if (st.k === k) st.d = -st.d; else { st.k = k; st.d = ["track", "name", "number", "post", "date", "hname", "finish", "ml", "odds", "live"].includes(k) ? 1 : -1; }
+    if (w === "t") renderToday(); else if (w === "r") renderRace(); else if (w === "h") renderHist(); else if (w === "s") renderStand(); else if (w === "o") renderOpps();
+    else if (w.startsWith("n:")) renderNested(w.slice(2));
+  });
+
+  // ---------- TODAY ----------
+  const T_COLS = [["track", "Track"], ["number", "Race"], ["post", "Post|(CT)"], ["status", "Status"], ["type", "Breed"], ["distance", "Dist."], ["purse", "Purse"], ["field", "Field"], ["pick", "Composite|pick", 1], ["winner", "Winner", 1], ["go", "", 1]];
+  let todayDay = null;
+  function todayRowsFull() {
+    const byId = {}; ((todayDay || {}).races || []).forEach(r => { byId[r.id] = r; });
+    return (TODAY.races || []).map(r => Object.assign({}, r, { day: byId[r.id] || null }));
+  }
+  function renderToday() {
+    if (!TODAY) return;
+    head("tHead", "t", T_COLS);
+    const v = id => document.getElementById(id).value;
+    const tr = v("tTrack"), st = v("tStatus"), ty = v("tType"), q = v("tSearch").trim().toLowerCase();
+    let rows = todayRowsFull().filter(r => (tr === "All" || r.track === tr) && (ty === "All" || r.type === ty) &&
+      (st === "All" || (st === "RO" ? r.status === "RO" : r.status !== "RO")) && (!q || (r.track + " " + r.track_name).toLowerCase().includes(q)));
+    const { k, d } = sortS.t;
+    rows.sort((a, b) => cmp(a[k], b[k], d) || cmp(a.track, b.track, 1) || a.number - b.number);
+    const body = rows.map(r => {
+      const pk = r.day && r.day.picks && r.day.picks.composite;
+      const res = pk && pk.result ? ' <span class="pill r-' + pk.result + '">' + pk.result + "</span>" : "";
+      return '<tr class="click" data-race="' + esc(r.id) + '"><td class="c-main"><b>' + esc(r.track_name) + '</b><span class="tag">' + esc(r.track) + '</span><span class="tag">' + esc(r.country) + "</span></td>" +
+        '<td class="num" data-l="Race">' + r.number + '</td><td class="num" data-l="Post (CT)">' + ctTime(r.post) + (r.status !== "RO" && r.mtp ? '<div class="tg-small">' + r.mtp + " mtp at last check</div>" : "") + "</td>" +
+        '<td data-l="Status"><span class="pill st-' + esc(r.status) + '">' + esc(r.status_name || r.status) + "</span>" + (r.saved ? '<div class="tg-small">saved</div>' : "") + "</td>" +
+        '<td data-l="Breed">' + esc(r.type_name || r.type) + '</td><td data-l="Distance">' + esc(r.distance || "") + (r.surface ? '<div class="tg-small">' + esc(r.surface) + "</div>" : "") + "</td>" +
+        '<td class="num" data-l="Purse">' + (r.purse ? "$" + nf(r.purse) : "–") + '</td><td class="num" data-l="Field">' + (r.field || "–") + "</td>" +
+        '<td data-l="Composite pick">' + (pk ? "#" + esc(pk.number) + " " + esc(pk.name) + " " + pill(pk.score) + res : '<span class="tg-small">' + (r.status === "RO" ? "after sweep" : "tap race, then Refresh") + "</span>") + "</td>" +
+        '<td data-l="Winner">' + (r.day && r.day.winner ? "#" + esc(r.day.winner.number) + " " + esc(r.day.winner.name) + '<div class="tg-small">' + money(r.day.winner.payoff) + " to win</div>" : "–") + "</td>" +
+        '<td data-l=""><button class="mini-btn" type="button">Open ›</button></td></tr>';
+    }).join("");
+    document.getElementById("tBody").innerHTML = body || '<tr><td colspan="11" class="tg-small" style="padding:1.5rem;text-align:center">No races match.</td></tr>';
+  }
+  document.getElementById("tBody").addEventListener("click", e => { const tr = e.target.closest("tr[data-race]"); if (tr) openRace(tr.dataset.race); });
+  ["tTrack", "tStatus", "tType"].forEach(id => document.getElementById(id).addEventListener("change", renderToday));
+  document.getElementById("tSearch").addEventListener("input", renderToday);
+
+  // ---------- ONE RACE ----------
+  let RACE = null, RACEMETA = null, RACESRC = "";
+  const R_COLS = () => [["number", "#"], ["hname", "Horse"], ["ml", "Morning|line"], ["odds", "Odds|(live/final)"]].concat(P.map(p => [p.key, p.short.replace("/", "/|")])).concat([["composite", "Composite"], ["fair", "Fair|odds"], ["finish", "Finish"], ["pay", "Win/Place/Show|($2)", 1]]);
+  async function openRace(id) {
+    RACEMETA = (TODAY.races || []).find(r => r.id === id); RACE = null; RACESRC = "";
+    document.getElementById("todayList").style.display = "none"; document.getElementById("raceView").style.display = "";
+    document.getElementById("errMsg").style.display = "none";
+    document.getElementById("raceBody").innerHTML = '<div class="tg-rec">' + esc(RACEMETA.track_name) + " race " + RACEMETA.number + "</div>";
+    document.getElementById("refreshBtn").style.display = RACEMETA.saved ? "none" : "";
+    window.scrollTo(0, 0);
+    if (RACEMETA.saved) {
+      try { const rec = await getGz("data/races/" + TODAY.race_date + "/" + id + ".json.gz"); RACE = rec.data; RACESRC = "Saved record" + (rec.merged ? " (pre-race scan + official result)" : "") + ", " + new Date(rec.saved_at).toLocaleString("en-US", { timeZone: "America/Chicago" }) + " CT"; }
+      catch (e) { showErr("Could not load the saved race: " + e.message); document.getElementById("refreshBtn").style.display = ""; }
+    } else {
+      document.getElementById("raceBody").innerHTML += '<div class="tg-legend">Tap <b>Refresh live odds</b> to load the field, live odds, pools and the handicappers\' scores (2 credits per tap, shared 60-second cache). Scores use pre-race data only.</div>';
+    }
+    renderRace();
+  }
+  function showErr(m) { const el = document.getElementById("errMsg"); el.textContent = m; el.style.display = "block"; }
+  document.getElementById("backBtn").addEventListener("click", () => { document.getElementById("raceView").style.display = "none"; document.getElementById("todayList").style.display = ""; });
+  document.getElementById("refreshBtn").addEventListener("click", async () => {
+    const btn = document.getElementById("refreshBtn"), wait = document.getElementById("waitMsg");
+    const url = (window.RACING_CONFIG || {}).workerUrl;
+    document.getElementById("errMsg").style.display = "none";
+    if (!url) return showErr("The refresh proxy is not set up.");
+    btn.disabled = true; wait.style.display = "block";
+    try {
+      const r = await fetch(url + "/race?track=" + encodeURIComponent(RACEMETA.track) + "&number=" + RACEMETA.number);
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(j.error || ("HTTP " + r.status));
+      RACE = j.data || j;
+      const at = r.headers.get("x-fetched-at");
+      RACESRC = "Live refresh" + (r.headers.get("x-proxy-cache") === "HIT" ? " (shared cache, ≤60 s old)" : "") + (at ? ", " + new Date(at).toLocaleTimeString("en-US", { timeZone: "America/Chicago" }) + " CT" : "");
+      renderRace();
+    } catch (e) { showErr("Refresh failed: " + e.message); }
+    finally { btn.disabled = false; wait.style.display = "none"; }
+  });
+  function renderRace() {
+    if (!RACE) return;
+    const d = RACE, sc = HC.score(d), fair = HC.fairOdds(sc), g = d.results ? HC.grade(d, sc) : null;
+    const fin = {}; ((d.results || {}).finishers || []).forEach(f => { fin[String(f.number)] = f; });
+    const ent = {}; (d.entries || []).forEach(e => { ent[String(e.number)] = e; });
+    const opp = d.results ? null : HC.opportunities(d, sc, STAND, SCANCFG || {});
+    const oppSet = new Set(opp ? opp.items.map(i => i.number) : []);
+    let rows = sc.runners.map((r, i) => {
+      const e = ent[r.number] || {}, f = fin[r.number];
+      return Object.assign({}, r, { hname: r.name, odds: e.current_odds ? e.current_odds.decimal : null, odds_frac: e.current_odds ? e.current_odds.fractional : null,
+        fair: fair[i] ? fair[i].decimal : null, finish: f ? +f.position : null, f, ...r.scores });
+    });
+    const scratched = []; (d.entries || []).forEach(e => (e.runners || []).forEach(r => { if (r.scratched) scratched.push("#" + e.number + " " + r.name); }));
+    const { k, dd = sortS.r.d } = { k: sortS.r.k };
+    rows.sort((a, b) => cmp(a[k], b[k], dd) || cmp(+a.number, +b.number, 1));
+    const picks = KEYS.map(x => { const p = (g || sc.picks)[x]; return p ? '<span>' + PSHORT[x] + ": #" + esc(p.number) + (p.result ? ' <b class="pill r-' + p.result + '">' + p.result + "</b>" : "") + "</span>" : '<span>' + PSHORT[x] + ": pass</span>"; }).join("");
+    let html = '<div class="tg-rec"><span class="big">' + esc(d.track_name) + " · Race " + esc(d.number) + '</span> <span class="pill st-' + esc((d.status || {}).code) + '">' + esc((d.status || {}).name || "") + "</span>" +
+      '<div class="sub">Post ' + ctTime(d.post_time) + " CT" + (d.mtp && (d.status || {}).code !== "RO" ? " · " + d.mtp + " min to post" : "") + " · " + esc((d.race_type || {}).name || "") + " · " + esc(d.distance || "") + " " + esc((d.surface || {}).name || "") +
+      " · " + esc((d.race_class || {}).name || "") + (d.purse ? " · purse $" + nf(d.purse) : "") + (d.track_condition ? " · track " + esc(d.track_condition) : "") + "</div>" +
+      '<div class="sub">' + esc(RACESRC) + "</div>" + (scratched.length ? '<div class="sub">Scratched: ' + esc(scratched.join(", ")) + "</div>" : "") +
+      '<div class="sub chips" style="margin-top:0.4rem">' + picks + "</div></div>";
+    if (opp && opp.items.length) html += '<div class="tg-rec"><span class="big pill opp">Opportunity</span>' + opp.items.map(o => '<div class="sub" style="color:#fde68a">#' + esc(o.number) + " " + esc(o.name) + ": " + esc(o.reason) + "</div>").join("") + '<div class="sub">Not betting advice.</div></div>';
+    else if (opp) html += '<div class="tg-small" style="margin-bottom:0.5rem">' + esc(opp.note || "No opportunity flags in this race right now" + (opp.scope ? " (best handicappers on " + opp.scope + ": " + opp.best.map(b => b.name + " ROI " + sgn(b.roi) + "%").join(", ") + ")" : "") + ".") + "</div>";
+    html += '<div class="tg-wrap"><table class="tg-table"><thead id="rHead"></thead><tbody>' + rows.map(r => {
+      const f = r.f;
+      return "<tr><td class='num'><b>" + esc(r.number) + "</b></td><td><b>" + esc(r.name) + "</b>" + (oppSet.has(r.number) ? ' <span class="pill opp">opp</span>' : "") + '<div class="tg-small">' + esc(r.jockey || "") + (r.trainer ? " / " + esc(r.trainer) : "") + "</div></td>" +
+        "<td class='num'>" + esc(r.ml_frac || odds(r.ml)) + "</td><td class='num'>" + esc(r.odds_frac || odds(r.odds)) + "</td>" +
+        P.map(p => "<td class='num'>" + pill(r.scores[p.key]) + "</td>").join("") + "<td class='num'>" + pill(r.composite) + "</td><td class='num'>" + odds(r.fair) + "</td>" +
+        "<td class='num'>" + (r.finish || "–") + "</td><td class='num'>" + (f ? [f.win_payoff, f.place_payoff, f.show_payoff].map(x => x ? money(x) : "–").join(" / ") : "–") + "</td></tr>";
+    }).join("") + "</tbody></table></div>";
+    const res = d.results;
+    if (res && (res.payoffs || []).length) html += "<h2>Payoffs</h2><div class='tg-wrap'><table class='tg-table'><tbody>" + res.payoffs.map(p => "<tr><td>" + esc((p.wager_type || {}).name) + "</td><td>" + (p.selections || []).map(s => esc(s.selection) + " → $" + Number(s.payout).toFixed(2)).join("<br>") + "</td><td class='tg-small'>per $" + esc(p.wager_amount) + " base</td></tr>").join("") + "</tbody></table></div>" + (res.winning_time ? "<div class='tg-small'>Winning time " + esc(res.winning_time) + "</div>" : "");
+    if ((d.pools || []).length) html += "<h2>Pools</h2><div class='chips'>" + d.pools.map(p => "<span>" + esc((p.wager_type || {}).name) + ": $" + nf(Math.round(p.amount || 0)) + "</span>").join("") + "</div>";
+    if ((d.will_pays || []).length) html += "<h2>Will-pays</h2><div class='tg-small'>" + d.will_pays.map(w => esc((w.wager_type || {}).name) + " ($" + esc(w.wager_amount) + "): " + (w.payouts || []).map(p => "#" + esc(p.entry) + " $" + Number(p.payout).toFixed(2)).join(", ")).join("<br>") + "</div>";
+    if (d.analyst_verdict) html += "<h2>Timeform verdict</h2><div class='tg-small'>" + esc(d.analyst_verdict) + "</div>";
+    document.getElementById("raceBody").innerHTML = html;
+    head("rHead", "r", R_COLS());
+  }
+
+  // ---------- OPPORTUNITIES ----------
+  const O_COLS = [["post", "Post|(CT)"], ["track_name", "Track / race"], ["name", "Horse"], ["live_odds", "Live odds|at scan"], ["fair_odds", "Fair|odds"], ["overlay_pct", "Overlay"], ["composite", "Composite"], ["best", "Best handicapper|score"], ["reason", "Why", 1]];
+  function renderOpps() {
+    head("oHead", "o", O_COLS);
+    const items = ((OPPS || {}).opportunities || []).map(o => Object.assign({}, o, { best: Math.max(...(o.backers || []).map(b => b.score || 0)) }));
+    const { k, d } = sortS.o; items.sort((a, b) => cmp(a[k], b[k], d));
+    document.getElementById("oBody").innerHTML = items.map(o => "<tr><td class='num' data-l='Post (CT)'>" + ctTime(o.post) + "</td><td class='c-main'><b>" + esc(o.track_name) + "</b> R" + esc(o.race_number) + '<div class="tg-small">scanned ' + ctTime(o.scanned_at) + " CT, " + esc(o.mtp_at_scan) + " mtp</div></td>" +
+      "<td data-l='Horse'>#" + esc(o.number) + " " + esc(o.name) + "</td><td class='num' data-l='Live odds'>" + esc(o.live_odds_text) + "</td><td class='num' data-l='Fair odds'>" + esc(o.fair_odds_text) + "</td>" +
+      "<td class='num' data-l='Overlay'><span class='pill opp'>+" + o.overlay_pct + "%</span></td><td class='num' data-l='Composite'>" + pill(o.composite) + "</td><td class='num' data-l='Best handicapper'>" + pill(o.best) + "</td>" +
+      "<td data-l='Why' class='tg-small' style='white-space:normal'>" + esc(o.reason) + "</td></tr>").join("") ||
+      '<tr><td colspan="9" class="tg-small" style="padding:1.5rem;text-align:center">No flagged horses yet today.</td></tr>';
+  }
+  function oppRec() {
+    const o = OPPS || {}, c = SCANCFG || {};
+    document.getElementById("oppRec").innerHTML = "<span class='big'>" + ((o.opportunities || []).length) + " flagged</span> from " + ((o.scanned || []).length) + " races scanned " + esc(o.race_date || "") +
+      '<div class="sub">Pre-race scan is <b>' + (c.enabled ? "ON" : "OFF") + "</b>" + (c.enabled ? " for " + esc((c.tracks || []).join(", ")) : " (turn it on in config/scan.json)") + ". " + (o.generated_ct ? "Updated " + esc(o.generated_ct) + " CT." : "") + "</div>" +
+      '<div class="sub">You can also open any upcoming race on the Today tab and tap Refresh: flags are computed live there.</div>';
+    document.getElementById("oppSettings").textContent = "Settings: best " + (c.top_n || 2) + " handicapper(s) with " + (c.min_games || 20) + "+ games; score ≥ " + (c.high_score || 80) + "; live odds at least " + Math.round(100 * (c.min_overlay || 0.2)) + "% above fair.";
+  }
+
+  // ---------- HISTORY ----------
+  const H_COLS = () => [["post", "Date / post|(CT)"], ["track", "Track / race"], ["wodds", "Winner|odds"], ["payoff", "$2 win|payoff"]].concat(KEYS.map(k => ["s_" + k, (k === "composite" ? "Composite" : PSHORT[k].replace("/", "/|")) + "|pick"]));
+  const hPage = { p: 1 }, PER = 100;
+  function hRows() {
+    const v = id => document.getElementById(id).value;
+    const tr = v("hTrack"), ty = v("hType"), who = v("hWho"), res = v("hRes"), q = v("hSearch").trim().toLowerCase();
+    return HIST.filter(r => r.graded || r.winner).filter(r => (tr === "All" || r.track === tr) && (ty === "All" || r.type_name === ty) &&
+      (res === "All" || (r.picks[who] && r.picks[who].result === res)) &&
+      (!q || (r.track + " " + r.track_name + " " + r.h.map(x => x[1]).join(" ")).toLowerCase().includes(q)))
+      .map(r => Object.assign(r, { wodds: r.winner ? r.winner.odds : null, payoff: r.winner ? r.winner.payoff : null, ...Object.fromEntries(KEYS.map(k => ["s_" + k, r.picks[k] ? r.picks[k].score : null])) }));
+  }
+  function renderHist() {
+    head("hHead", "h", H_COLS());
+    const rows = hRows(); const { k, d } = sortS.h;
+    rows.sort((a, b) => cmp(a[k], b[k], d) || cmp(a.track, b.track, 1) || a.number - b.number);
+    const pages = Math.max(1, Math.ceil(rows.length / PER)); hPage.p = Math.min(hPage.p, pages);
+    const slice = rows.slice((hPage.p - 1) * PER, hPage.p * PER);
+    document.getElementById("hBody").innerHTML = slice.map(r => '<tr class="click" data-h="' + esc(r.date + "/" + r.id) + '"><td>' + esc(r.date) + '<div class="tg-small">' + ctTime(r.post) + "</div></td>" +
+      "<td><b>" + esc(r.track_name) + "</b> R" + r.number + '<div class="tg-small">' + esc(r.type_name || "") + " " + esc(r.distance || "") + (r.graded ? "" : " · " + esc(r.status)) + "</div></td>" +
+      "<td class='num'>" + (r.winner ? "#" + esc(r.winner.number) + " " + esc(r.winner.name) + '<div class="tg-small">' + odds(r.winner.odds) + "</div>" : "–") + "</td><td class='num'>" + money(r.payoff) + "</td>" +
+      KEYS.map(k => { const p = r.picks[k]; return "<td class='num'>" + (p ? "#" + esc(p.number) + " " + pill(p.score) + (p.result ? ' <span class="pill r-' + p.result + '">' + p.result + "</span>" : "") : '<span class="tg-small">pass</span>') + "</td>"; }).join("") + "</tr>").join("") ||
+      '<tr><td colspan="11" class="tg-small" style="padding:1.5rem;text-align:center">No graded races yet. The first sweep runs this evening (about 6:15 pm Central).</td></tr>';
+    let pb = ""; if (pages > 1) for (let i = 1; i <= pages; i++) if (i === 1 || i === pages || Math.abs(i - hPage.p) <= 2) pb += '<button class="mini-btn" data-pg="' + i + '"' + (i === hPage.p ? ' style="border-color:#38bdf8;color:#38bdf8"' : "") + ">" + i + "</button>";
+    document.getElementById("hPages").innerHTML = pb + ' <span class="tg-small">' + nf(rows.length) + " races</span>";
+    const S = {}; KEYS.forEach(k => { S[k] = { w: 0, l: 0, net: 0 }; });
+    rows.forEach(r => KEYS.forEach(k => { const p = r.picks[k]; if (p && p.result) { S[k][p.result === "W" ? "w" : "l"]++; S[k].net += p.net || 0; } }));
+    document.getElementById("histRec").innerHTML = "<span class='big'>" + nf(rows.length) + " races</span> loaded: " + (DAYIDX ? DAYIDX.days.slice(0, histLoaded).map(x => x.date).slice(-1)[0] + " to " + (DAYIDX.days[0] || {}).date : "") +
+      '<div class="sub">' + KEYS.map(k => PNAME[k] + " " + S[k].w + "-" + S[k].l + " (" + (S[k].net >= 0 ? "+$" : "−$") + Math.abs(S[k].net).toFixed(2) + ")").join(" · ") + "</div>" +
+      '<div class="sub">W-L and net on a flat $2 win bet on each handicapper\'s top pick, for the races shown (filters apply).</div>';
+  }
+  document.getElementById("hPages").addEventListener("click", e => { const b = e.target.closest("[data-pg]"); if (b) { hPage.p = +b.dataset.pg; renderHist(); } });
+  document.getElementById("hBody").addEventListener("click", e => {
+    if (e.target.closest(".nested")) return;
+    const tr = e.target.closest("tr[data-h]"); if (!tr) return;
+    const nx = tr.nextElementSibling;
+    if (nx && nx.classList.contains("nest")) { nx.remove(); return; }
+    const key = tr.dataset.h, row = document.createElement("tr"); row.className = "nest";
+    row.innerHTML = '<td colspan="11" class="nested" id="nest-' + esc(key.replace(/[^\w-]/g, "_")) + '"></td>';
+    tr.after(row); renderNested(key);
+  });
+  const N_COLS = [["number", "#"], ["hname", "Horse"], ["ml", "Morning|line"], ["odds", "Final|odds"], ["finish", "Finish"]].concat(P.map(p => [p.key, p.short.replace("/", "/|")])).concat([["composite", "Composite"]]);
+  function renderNested(key) {
+    const cell = document.getElementById("nest-" + key.replace(/[^\w-]/g, "_")); if (!cell) return;
+    const r = HIST.find(x => x.date + "/" + x.id === key); if (!r) return;
+    const w = "n:" + key; const st = nestedSort[w] || (nestedSort[w] = { k: "composite", d: -1 });
+    const rows = r.h.map(a => ({ number: a[0], hname: a[1], ml: a[2], odds: a[3], finish: a[4], ...Object.fromEntries(PK.map((k, i) => [k, a[5 + i]])), composite: a[5 + PK.length] }));
+    rows.sort((a, b) => cmp(a[st.k], b[st.k], st.d) || cmp(+a.number, +b.number, 1));
+    cell.innerHTML = '<table class="tg-table"><thead id="nh-' + esc(key.replace(/[^\w-]/g, "_")) + '"></thead><tbody>' + rows.map(x => "<tr><td class='num'>" + esc(x.number) + "</td><td>" + esc(x.hname) + "</td><td class='num'>" + odds(x.ml) + "</td><td class='num'>" + odds(x.odds) + "</td><td class='num'>" + (x.finish || "–") + "</td>" +
+      PK.map(k => "<td class='num'>" + pill(x[k]) + "</td>").join("") + "<td class='num'>" + pill(x.composite) + "</td></tr>").join("") + "</tbody></table>" +
+      '<div class="tg-small" style="margin-top:0.3rem">Source: ' + esc(r.source) + ". Scores from pre-race data only.</div>";
+    head("nh-" + key.replace(/[^\w-]/g, "_"), w, N_COLS);
+  }
+  async function loadMoreDays(n) {
+    if (!DAYIDX) return;
+    const next = DAYIDX.days.slice(histLoaded, histLoaded + n);
+    histLoaded += next.length;
+    const got = await Promise.all(next.map(x => getJ("data/days/" + x.date + ".json").catch(() => ({ races: [] }))));
+    got.forEach(g => HIST.push(...(g.races || [])));
+    const tracks = [...new Set(HIST.map(r => r.track + "|" + r.track_name))].sort((a, b) => a.split("|")[1].localeCompare(b.split("|")[1]));
+    const sel = document.getElementById("hTrack"), cur = sel.value;
+    sel.innerHTML = '<option value="All">All tracks</option>' + tracks.map(t => '<option value="' + esc(t.split("|")[0]) + '">' + esc(t.split("|")[1]) + "</option>").join(""); sel.value = cur;
+    document.getElementById("hMore").style.display = histLoaded >= DAYIDX.days.length ? "none" : "";
+    renderHist();
+  }
+  document.getElementById("hMore").addEventListener("click", () => loadMoreDays(30));
+  ["hTrack", "hType", "hWho", "hRes"].forEach(id => document.getElementById(id).addEventListener("change", () => { hPage.p = 1; renderHist(); }));
+  document.getElementById("hSearch").addEventListener("input", () => { hPage.p = 1; renderHist(); });
+  KEYS.slice(0, -1).forEach(k => { const o = document.createElement("option"); o.value = k; o.textContent = "Result filter: " + PNAME[k]; document.getElementById("hWho").appendChild(o); });
+
+  // ---------- STANDINGS ----------
+  const S_COLS = [["name", "Handicapper"], ["games", "Games"], ["w", "W-L"], ["win_rate", "Win %"], ["top3_rate", "Top-3 %"], ["roi", "ROI %"], ["net", "Net $|($2 flat)"], ["avg_win_odds", "Avg winner|odds"], ["best_streak", "Best win|streak"]];
+  function renderStand() {
+    if (!STAND) return;
+    head("sHead", "s", S_COLS);
+    const per = document.getElementById("sPeriod").value, sl = document.getElementById("sSlice").value;
+    let src = STAND.periods[per] || {};
+    if (sl.startsWith("type:")) src = STAND.by_type[sl.slice(5)] || {};
+    if (sl.startsWith("track:")) src = STAND.by_track[sl.slice(6)] || {};
+    document.getElementById("sPeriod").disabled = !!sl;
+    const rows = KEYS.map(k => Object.assign({ key: k, name: PNAME[k] }, src[k] || {}));
+    const { k, d } = sortS.s;
+    const comp = rows.pop(); rows.sort((a, b) => cmp(a[k], b[k], d)); rows.push(comp); // Composite stays last
+    document.getElementById("sBody").innerHTML = rows.map(r => "<tr><td class='c-main'><b>" + esc(r.name) + "</b>" + (r.key !== "composite" ? '<div class="tg-small">' + esc(PSHORT[r.key]) + "</div>" : '<div class="tg-small">average of all six</div>') + "</td>" +
+      "<td class='num' data-l='Games'>" + nf(r.games) + "</td><td class='num' data-l='W-L'>" + (r.w || 0) + "-" + (r.l || 0) + "</td><td class='num' data-l='Win %'>" + (r.win_rate ?? "–") + "</td><td class='num' data-l='Top-3 %'>" + (r.top3_rate ?? "–") + "</td>" +
+      "<td class='num' data-l='ROI %'>" + (r.roi == null ? "–" : '<span class="pill ' + (r.roi >= 0 ? "r-W" : "r-L") + '">' + sgn(r.roi) + "%</span>") + "</td><td class='num' data-l='Net $'>" + (r.net == null ? "–" : (r.net >= 0 ? "+$" : "−$") + Math.abs(r.net).toFixed(2)) + "</td>" +
+      "<td class='num' data-l='Avg winner odds'>" + odds(r.avg_win_odds) + "</td><td class='num' data-l='Best streak'>" + (r.best_streak ?? "–") + "</td></tr>").join("");
+    document.getElementById("standRec").innerHTML = "<span class='big'>" + nf(STAND.graded_races) + " graded races</span> all time" + '<div class="sub">Updated ' + esc(STAND.generated_ct) + " CT. Composite is always shown last.</div>";
+  }
+  ["sPeriod", "sSlice"].forEach(id => document.getElementById(id).addEventListener("change", renderStand));
+
+  // ---------- ABOUT ----------
+  document.getElementById("aboutBox").innerHTML = "<h3>The handicappers</h3><div class='grid2'>" + P.map(p => "<div><b>" + esc(p.name) + "</b> (" + esc(p.short) + "): " + esc(p.about) + "</div>").join("") +
+    "<div><b>Composite</b>: the average of all six scores. Its top horse is the Composite pick; its scores also set the fair odds used for overlays.</div></div>" +
+    "<h3 style='margin-top:0.8rem'>Rules of the game</h3>Every horse gets a 0–100 score from each handicapper, scaled within its race (best in field = 100). Scores use <b>pre-race fields only</b>: morning line, speed/class/pace ratings, jockey-trainer record, power rating, Timeform stars, tissue price and form figures. Live or final odds, the result and pools never feed a score. A handicapper with no usable data for a race passes (no game). Each graded race counts as one game per handicapper: W if its top pick wins, L otherwise, with a flat $2 win bet for ROI. Beyer figures and workouts are not used (paid data)." +
+    "<h3 style='margin-top:0.8rem'>Data</h3>Race data comes from FanDuel Racing (TVG) through the Crawlora API. Scheduled jobs save every finished US and Canadian race once each evening and again late at night; tap <b>Refresh</b> on an upcoming race for live odds (2 credits per tap through a key-hiding proxy, cached 60 seconds). Thoroughbred, harness and quarter horse races are all included; harness races carry fewer pre-race fields, so some handicappers pass more often there.";
+
+  // ---------- LOAD ----------
+  Promise.all([getJ("data/today.json").catch(() => null), getJ("data/standings.json").catch(() => null), getJ("data/days/index.json").catch(() => null),
+    getJ("data/opportunities/today.json").catch(() => null), getJ("config/scan.json").catch(() => null)]).then(async ([t, s, idx, o, cfg]) => {
+    TODAY = t; STAND = s; DAYIDX = idx || { days: [] }; OPPS = o; SCANCFG = cfg;
+    if (TODAY) {
+      todayDay = await getJ("data/days/" + TODAY.race_date + ".json").catch(() => null);
+      const sel = document.getElementById("tTrack");
+      (TODAY.tracks || []).forEach(tk => { const op = document.createElement("option"); op.value = tk.code; op.textContent = tk.name + (tk.state ? " (" + tk.state + ")" : ""); sel.appendChild(op); });
+      const n = TODAY.races.length, off = TODAY.races.filter(r => r.status === "RO").length, sv = TODAY.races.filter(r => r.saved).length;
+      const tw = s && s.periods && s.periods.today ? KEYS.map(k => PSHORT[k] + " " + ((s.periods.today[k] || {}).w || 0) + "-" + ((s.periods.today[k] || {}).l || 0)).join(" · ") : "";
+      document.getElementById("todayRec").innerHTML = "<span class='big'>" + esc(TODAY.race_date) + "</span> " + (TODAY.tracks || []).length + " tracks, " + n + " races (" + off + " official at last check, " + sv + " saved)" +
+        '<div class="sub">Card updated ' + esc(TODAY.generated_ct) + " CT. Statuses refresh with each scheduled run; open a race and tap Refresh for live odds.</div>" + (tw ? '<div class="sub">Today\'s W-L: ' + tw + "</div>" : "");
+      mobileSort("tSortM", "t", [["post", 1, "Post time"], ["track", 1, "Track A-Z"], ["purse", -1, "Purse high"], ["field", -1, "Field size"]], renderToday);
+      renderToday();
+    } else document.getElementById("todayRec").textContent = "Today's card has not been loaded yet. It is read each morning (about 9:30 am Central) and at every sweep.";
+    const sel = document.getElementById("sSlice");
+    if (s) {
+      Object.keys(s.by_type || {}).sort().forEach(k => { const op = document.createElement("option"); op.value = "type:" + k; op.textContent = "Breed: " + k; sel.appendChild(op); });
+      Object.entries(s.by_track || {}).sort((a, b) => (a[1].name || "").localeCompare(b[1].name || "")).forEach(([k, v]) => { const op = document.createElement("option"); op.value = "track:" + k; op.textContent = "Track: " + (v.name || k); sel.appendChild(op); });
+      mobileSort("sSortM", "s", [["roi", -1, "ROI"], ["win_rate", -1, "Win %"], ["games", -1, "Games"], ["net", -1, "Net $"]], renderStand);
+      renderStand();
+    } else document.getElementById("standRec").textContent = "No standings yet: the first results sweep runs this evening.";
+    mobileSort("hSortM", "h", [["post", -1, "Newest"], ["post", 1, "Oldest"], ["payoff", -1, "Payoff high"], ["wodds", -1, "Winner odds high"], ["s_composite", -1, "Composite score"]], renderHist);
+    oppRec(); renderOpps();
+    await loadMoreDays(7);
+  });
+})();
+</script>
+</body>
+</html>

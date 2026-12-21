@@ -1,0 +1,62 @@
+name: Race data (card + results sweeps)
+
+# Cron is UTC. Each sweep has two crons (one for CST, one for CDT); the script checks the America/Chicago clock
+# (GATE=1) and runs only in its window, so exactly one fires per day all year.
+#   Morning card   15:30 UTC = 9:30 am CST / 10:30 am CDT   today's US+CA tracks and races (~4-6 credits)
+#   Evening sweep  00:15 UTC = 6:15 pm CST, 23:15 UTC = 6:15 pm CDT   (window 6-8:59 pm CT)
+#   Late sweep     05:15 UTC = 11:15 pm CST, 04:15 UTC = 11:15 pm CDT (window 11:00-11:59 pm CT)
+# Note: GitHub pauses scheduled workflows after 60 days with no repository activity.
+on:
+  schedule:
+    - cron: "30 15 * * *"
+    - cron: "15 0 * * *"
+    - cron: "15 23 * * *"
+    - cron: "15 5 * * *"
+    - cron: "15 4 * * *"
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "card = list only, evening/late = pull every official race not yet saved"
+        type: choice
+        options: [card, evening, late]
+        default: evening
+
+permissions:
+  contents: write
+  issues: write
+
+concurrency:
+  group: racing-data
+  cancel-in-progress: false
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Pick the mode
+        id: mode
+        run: |
+          case "${{ github.event.schedule }}" in
+            "30 15 * * *") echo "mode=card" >> "$GITHUB_OUTPUT"; echo "gate=0" >> "$GITHUB_OUTPUT";;
+            "15 0 * * *"|"15 23 * * *") echo "mode=evening" >> "$GITHUB_OUTPUT"; echo "gate=1" >> "$GITHUB_OUTPUT";;
+            "15 5 * * *"|"15 4 * * *") echo "mode=late" >> "$GITHUB_OUTPUT"; echo "gate=1" >> "$GITHUB_OUTPUT";;
+            *) echo "mode=${{ inputs.mode || 'evening' }}" >> "$GITHUB_OUTPUT"; echo "gate=0" >> "$GITHUB_OUTPUT";;
+          esac
+      - name: Check out the data branch into out/
+        run: bash scripts/checkout-data.sh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Run
+        run: node scripts/sweep.js "${{ steps.mode.outputs.mode }}"
+        env:
+          OUT_DIR: out
+          GATE: ${{ steps.mode.outputs.gate }}
+          CRAWLORA_API_KEY: ${{ secrets.CRAWLORA_API_KEY }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Publish site + data to the data branch (GitHub Pages serves it)
+        run: bash scripts/publish.sh "Race data: ${{ steps.mode.outputs.mode }}"

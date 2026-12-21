@@ -1,0 +1,49 @@
+name: Deploy refresh proxy (Cloudflare Worker)
+
+# Uploads worker/worker.js as the Worker "horseracing-proxy" and sets its CRAWLORA_API_KEY secret from this
+# repo's CRAWLORA_API_KEY Actions secret, so the key never appears in code, logs or the page.
+# Needs the repo secret CLOUDFLARE_API_TOKEN (Workers Scripts: Edit). Without it the job explains and stops.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ["worker/**"]
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      CF_ACCOUNT: 52face97fa092e88a18b0c12e0effd34
+      CF_SCRIPT: horseracing-proxy
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check the Cloudflare token secret
+        id: tok
+        env:
+          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          if [ -z "$CF_TOKEN" ]; then echo "::warning::Add the repository secret CLOUDFLARE_API_TOKEN to deploy the Worker."; echo "ok=0" >> "$GITHUB_OUTPUT"; else echo "ok=1" >> "$GITHUB_OUTPUT"; fi
+      - name: Upload the Worker code
+        if: steps.tok.outputs.ok == '1'
+        env:
+          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          echo '{"main_module":"worker.js","compatibility_date":"2026-12-01","keep_bindings":["secret_text"]}' > meta.json
+          curl -sS -X PUT "https://api.cloudflare.com/client/v4/accounts/$CF_ACCOUNT/workers/scripts/$CF_SCRIPT" \
+            -H "Authorization: Bearer $CF_TOKEN" -F "metadata=@meta.json;type=application/json" \
+            -F "worker.js=@worker/worker.js;type=application/javascript+module" | jq '{success, errors}'
+      - name: Set the Worker secret CRAWLORA_API_KEY (value from the Actions secret, never printed)
+        if: steps.tok.outputs.ok == '1'
+        env:
+          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          KEY: ${{ secrets.CRAWLORA_API_KEY }}
+        run: |
+          jq -n --arg t "$KEY" '{name:"CRAWLORA_API_KEY", text:$t, type:"secret_text"}' > secret.json
+          curl -sS -X PUT "https://api.cloudflare.com/client/v4/accounts/$CF_ACCOUNT/workers/scripts/$CF_SCRIPT/secrets" \
+            -H "Authorization: Bearer $CF_TOKEN" -H "Content-Type: application/json" --data @secret.json | jq '{success, errors}'
+          rm -f secret.json
+      - name: Health check
+        run: sleep 5; curl -sS "https://$CF_SCRIPT.usproblogger.workers.dev/health"
